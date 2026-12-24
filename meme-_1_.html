@@ -1,0 +1,997 @@
+
+Teddy Peill <32peille@monkton.org.uk>
+19:39 (0 minutes ago)
+to me
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeCheck — Personality, Spotify DNA & Compatibility</title>
+  <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <div id="root"></div>
+
+  <script type="module">
+    import React, { useState, useEffect, useRef } from "https://esm.sh";
+    import { createRoot } from "https://esm.sh";
+    import { createClient } from "https://esm.sh";
+
+    const CONFIG = {
+      spotifyClientId: "",
+      supabaseUrl: "",
+      supabaseAnonKey: ""
+    };
+
+    const supabase =
+      CONFIG.supabaseUrl && CONFIG.supabaseAnonKey
+        ? createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey)
+        : null;
+
+    const THEMES = {
+      dating: {
+        label: "Dating & Social",
+        subtitle: "Discover your dating energy, Spotify DNA, and partner or best-friend match.",
+        profiles: {
+          architect: {
+            title: "The Intentional Planner",
+            desc: "Thoughtful, loyal, and future-focused. You show care through consistency, great plans, and small details.",
+            musicTitle: "Late-Night Velvet & Indie",
+            genres: ["Alt-Indie", "Ambient Electronic", "Art Pop", "Neo-Soul"],
+            searchSeed: "James Blake Frank Ocean Tycho"
+          },
+          spark: {
+            title: "The Main-Character Spark",
+            desc: "Magnetic, spontaneous, and expressive. You turn ordinary nights into unforgettable stories.",
+            musicTitle: "High-Voltage Anthems",
+            genres: ["Dance-Pop", "Hip-Hop", "Indie Rock", "Nu-Disco"],
+            searchSeed: "Dua Lipa Kaytranada Kendrick Lamar"
+          },
+          anchor: {
+            title: "The Safe Harbor",
+            desc: "Warm, grounded, and emotionally steady. People feel instantly at ease around your calm presence.",
+            musicTitle: "Soulful & Timeless",
+            genres: ["R&B / Soul", "Acoustic Folk", "Classic Rock", "Lo-Fi Chill"],
+            searchSeed: "Leon Bridges Fleetwood Mac Daniel Caesar"
+          },
+          muse: {
+            title: "The Midnight Romantic",
+            desc: "Imaginative, intuitive, and deeply expressive. You crave real chemistry, deep talks, and shared playlists.",
+            musicTitle: "Dreamy & Cinematic",
+            genres: ["Dream Pop", "Alt-R&B", "Indie Folk", "Cinematic Synth"],
+            searchSeed: "SZA Lana Del Rey Phoebe Bridgers"
+          }
+        },
+        questions: [
+          {
+            text: "Ideal Friday night with your favorite person?",
+            options: [
+              { label: "Reservation at a spot you researched weeks ago", weights: { architect: 2 } },
+              { label: "Last-minute concert tickets or spontaneous road trip", weights: { spark: 2 } },
+              { label: "Cooking dinner at home with a great playlist on", weights: { anchor: 2 } },
+              { label: "Late-night drive, stargazing, and talking until 2 AM", weights: { muse: 2 } }
+            ]
+          },
+          {
+            text: "You get the aux cord on a road trip. First move?",
+            options: [
+              { label: "Play a front-to-back album with zero skips", weights: { architect: 2 } },
+              { label: "Queue high-energy sing-along anthems", weights: { spark: 2 } },
+              { label: "Put on smooth classics everyone loves", weights: { anchor: 2 } },
+              { label: "Play moody, atmospheric tracks that fit the scenery", weights: { muse: 2 } }
+            ]
+          },
+          {
+            text: "How do you usually show affection?",
+            options: [
+              { label: "Solving problems and planning thoughtful surprises", weights: { architect: 2 } },
+              { label: "Hyping them up and bringing playful energy", weights: { spark: 2 } },
+              { label: "Being reliably there whenever life gets heavy", weights: { anchor: 2 } },
+              { label: "Making custom playlists, notes, and deep check-ins", weights: { muse: 2 } }
+            ]
+          },
+          {
+            text: "What hooks you into a song immediately?",
+            options: [
+              { label: "Sharp lyrics and layered production", weights: { architect: 2 } },
+              { label: "The beat drop and raw tempo", weights: { spark: 2 } },
+              { label: "Vocal warmth and honest emotion", weights: { anchor: 2 } },
+              { label: "Dreamy textures and cinematic mood", weights: { muse: 2 } }
+            ]
+          },
+          {
+            text: "When plans fall apart last-minute, you:",
+            options: [
+              { label: "Already have a clean Backup Plan B ready", weights: { architect: 2 } },
+              { label: "Turn the chaos into an even better adventure", weights: { spark: 2 } },
+              { label: "Stay relaxed and enjoy a cozy night in", weights: { anchor: 2 } },
+              { label: "Go with the vibe and see where the night leads", weights: { muse: 2 } }
+            ]
+          }
+        ]
+      },
+      music: {
+        label: "Music Nerd",
+        subtitle: "Find your listener archetype, sonic DNA, and aux-cord compatibility.",
+        profiles: {
+          architect: {
+            title: "The Album Purist",
+            desc: "You care about sequencing, liner notes, and cohesive artistic vision over disposable singles.",
+            musicTitle: "Progressive & Artful",
+            genres: ["Art Rock", "IDM / Electronic", "Jazz Fusion", "Post-Rock"],
+            searchSeed: "Radiohead Bjork Flying Lotus"
+          },
+          spark: {
+            title: "The Festival Headliner",
+            desc: "Music is physical energy for you—live crowds, heavy bass, and pure communal euphoria.",
+            musicTitle: "Club, Hip-Hop & Stadium Pop",
+            genres: ["House / Club", "Hip-Hop", "Pop Anthems", "UK Garage"],
+            searchSeed: "Fred again Disclosure Charli xcx"
+          },
+          anchor: {
+            title: "The Crate Digger",
+            desc: "You love timeless songwriting, analog warmth, and records that still sound fresh 30 years later.",
+            musicTitle: "Classic Soul, Folk & Rock",
+            genres: ["Classic Soul", "Indie Folk", "70s Rock", "Motown"],
+            searchSeed: "Stevie Wonder Marvin Gaye Joni Mitchell"
+          },
+          muse: {
+            title: "The Underground Scout",
+            desc: "You find artists at 5,000 monthly listeners and love genre-bending global sounds.",
+            musicTitle: "Bedroom Pop & Global Alt",
+            genres: ["Bedroom Pop", "Alt-R&B", "Afrobeats", "Shoegaze"],
+            searchSeed: "Steve Lacy Tame Impala Khruangbin"
+          }
+        },
+        questions: [
+          {
+            text: "How do you listen to a brand-new release?",
+            options: [
+              { label: "Headphones on, Track 1 to the end, zero shuffle", weights: { architect: 2 } },
+              { label: "Loud speakers while getting ready or driving fast", weights: { spark: 2 } },
+              { label: "On vinyl or while cooking Sunday dinner", weights: { anchor: 2 } },
+              { label: "On a midnight walk hunting for hidden gems", weights: { muse: 2 } }
+            ]
+          },
+          {
+            text: "Your dream live music night is:",
+            options: [
+              { label: "Seated acoustic hall with world-class sound engineering", weights: { architect: 2 } },
+              { label: "Sold-out festival main stage with lights and bass", weights: { spark: 2 } },
+              { label: "Intimate jazz or soul club with a tight live band", weights: { anchor: 2 } },
+              { label: "Secret warehouse DJ set or tiny indie venue", weights: { muse: 2 } }
+            ]
+          },
+          {
+            text: "What ruins a playlist fastest?",
+            options: [
+              { label: "Jarring transitions and zero flow between tracks", weights: { architect: 2 } },
+              { label: "Too many slow songs killing the room's momentum", weights: { spark: 2 } },
+              { label: "Over-processed tracks with zero soul or melody", weights: { anchor: 2 } },
+              { label: "Safe, overplayed radio hits everyone already knows", weights: { muse: 2 } }
+            ]
+          },
+          {
+            text: "How do you organize your music library?",
+            options: [
+              { label: "Curated by mood, BPM, and season", weights: { architect: 2 } },
+              { label: "One giant 'Liked Songs' chaos queue", weights: { spark: 2 } },
+              { label: "By favorite artists and classic albums", weights: { anchor: 2 } },
+              { label: "Dozens of hyper-specific aesthetic micro-playlists", weights: { muse: 2 } }
+            ]
+          },
+          {
+            text: "Sharing music with a friend or partner means:",
+            options: [
+              { label: "Explaining why the bridge on Track 4 is genius", weights: { architect: 2 } },
+              { label: "Dragging them to the front row of a show", weights: { spark: 2 } },
+              { label: "Singing every word together on a road trip", weights: { anchor: 2 } },
+              { label: "Trading underground tracks back and forth all week", weights: { muse: 2 } }
+            ]
+          }
+        ]
+      },
+      team: {
+        label: "Team & Work Style",
+        subtitle: "Great for coworkers, co-founders, and study partners.",
+        profiles: {
+          architect: {
+            title: "The Systems Strategist",
+            desc: "You bring clarity, structure, and foresight so big projects ship cleanly without last-minute panic.",
+            musicTitle: "Focus & Deep-Work Electronica",
+            genres: ["Ambient Techno", "Neo-Classical", "Downtempo", "IDM"],
+            searchSeed: "Nils Frahm Jon Hopkins Bonobo"
+          },
+          spark: {
+            title: "The Momentum Builder",
+            desc: "You rally people fast, pitch bold ideas, and turn blank pages into real action.",
+            musicTitle: "Upbeat Indie & Funk",
+            genres: ["Nu-Disco", "Indie Pop", "Funk", "Alt-Rock"],
+            searchSeed: "Jungle Parcels Anderson Paak"
+          },
+          anchor: {
+            title: "The Glue & Stabilizer",
+            desc: "You keep communication calm, spot blockers early, and make teams feel genuinely supported.",
+            musicTitle: "Warm Lo-Fi & Acoustic",
+            genres: ["Lo-Fi Beats", "Acoustic Soul", "Jazz Hop", "Folk"],
+            searchSeed: "Tom Misch Norah Jones Nujabes"
+          },
+          muse: {
+            title: "The Creative Synthesizer",
+            desc: "You connect dots across disciplines and spot original angles nobody else considered.",
+            musicTitle: "Eclectic Global & Experimental",
+            genres: ["Psychedelic Soul", "World Fusion", "Alt-Electronic", "Jazz"],
+            searchSeed: "BadBadNotGood Khruangbin Little Dragon"
+          }
+        },
+        questions: [
+          {
+            text: "Kickoff day on a brand-new project. Your first instinct?",
+            options: [
+              { label: "Build the roadmap, milestones, and clear owners", weights: { architect: 2 } },
+              { label: "Brainstorm bold angles and prototype fast", weights: { spark: 2 } },
+              { label: "Align everyone on expectations and communication", weights: { anchor: 2 } },
+              { label: "Question assumptions and explore unconventional paths", weights: { muse: 2 } }
+            ]
+          },
+          {
+            text: "When a deadline gets moved up suddenly, you:",
+            options: [
+              { label: "Cut scope cleanly to protect quality", weights: { architect: 2 } },
+              { label: "Sprint hard and rally the group's energy", weights: { spark: 2 } },
+              { label: "Stay calm, prioritize, and unblock teammates", weights: { anchor: 2 } },
+              { label: "Find a clever shortcut nobody thought of", weights: { muse: 2 } }
+            ]
+          },
+          {
+            text: "Your ideal work soundtrack is:",
+            options: [
+              { label: "Instrumental electronic or piano with zero lyrics", weights: { architect: 2 } },
+              { label: "High-energy funk or pop to keep momentum up", weights: { spark: 2 } },
+              { label: "Warm lo-fi beats or familiar acoustic favorites", weights: { anchor: 2 } },
+              { label: "Eclectic global grooves and experimental jazz", weights: { muse: 2 } }
+            ]
+          },
+          {
+            text: "In a tough debate, people count on you to:",
+            options: [
+              { label: "Lay out the trade-offs logically", weights: { architect: 2 } },
+              { label: "Make a decisive call so we keep moving", weights: { spark: 2 } },
+              { label: "Make sure quiet voices get heard", weights: { anchor: 2 } },
+              { label: "Reframe the problem from a fresh angle", weights: { muse: 2 } }
+            ]
+          },
+          {
+            text: "How do you celebrate finishing a big milestone?",
+            options: [
+              { label: "Run a quick retro and prep the next phase", weights: { architect: 2 } },
+              { label: "Team dinner, drinks, and loud music", weights: { spark: 2 } },
+              { label: "Send thoughtful shout-outs to everyone who helped", weights: { anchor: 2 } },
+              { label: "Take an inspired day off to recharge creatively", weights: { muse: 2 } }
+            ]
+          }
+        ]
+      }
+    };
+
+    const COMPATIBILITY_NOTES = {
+      friend: {
+        high: "Elite best-friend chemistry. You match each other's pacing, humor, and playlist energy effortlessly.",
+        mid: "Balanced duo! You share enough common ground to click fast while bringing fresh perspective to each other.",
+        low: "Opposites-attract friendship—you cover each other's blind spots and make an unexpectedly strong pair."
+      },
+      partner: {
+        high: "Deeply aligned wavelengths. Your daily rhythms, emotional priorities, and communication fit naturally.",
+        mid: "Strong romantic balance. One brings spark or structure while the other grounds or deepens the connection.",
+        low: "High-growth pairing. You approach life differently, so open communication turns differences into strengths."
+      }
+    };
+
+    const redirectUri = () => window.location.origin + window.location.pathname;
+    const encodePayload = (obj) => btoa(encodeURIComponent(JSON.stringify(obj)));
+    const decodePayload = (str) => {
+      try {
+        return JSON.parse(decodeURIComponent(atob(str)));
+      } catch {
+        return null;
+      }
+    };
+    const topKey = (scores) => Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
+
+    function computeCompatibility(s1, s2, a1, a2, sp1, sp2) {
+      const keys = Object.keys(s1);
+      let diff = 0;
+      keys.forEach((k) => {
+        diff += Math.abs((s1[k] || 0) - (s2[k] || 0));
+      });
+      const traitSim = 1 - diff / (keys.length * 10);
+      let same = 0;
+      const len = Math.min(a1.length, a2.length);
+      for (let i = 0; i < len; i++) if (a1[i] === a2[i]) same++;
+      const answerBonus = len ? (same / len) * 18 : 0;
+      let spotifyBonus = 0;
+      if (sp1?.genres?.length && sp2?.genres?.length) {
+        const overlap = sp1.genres.filter((g) => sp2.genres.includes(g)).length;
+        spotifyBonus = Math.min(10, overlap * 4);
+      }
+      return Math.min(99, Math.max(56, Math.round(52 + traitSim * 30 + answerBonus + spotifyBonus)));
+    }
+
+    async function startSpotifyLogin(pendingState) {
+      if (!CONFIG.spotifyClientId) return;
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      const values = crypto.getRandomValues(new Uint8Array(64));
+      const verifier = Array.from(values, (x) => chars[x % chars.length]).join("");
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+      const challenge = btoa(String.fromCharCode(...new Uint8Array(digest)))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+
+      sessionStorage.setItem("spotify_code_verifier", verifier);
+      if (pendingState) {
+        sessionStorage.setItem("vibecheck_pending_state", JSON.stringify(pendingState));
+      }
+
+      const params = new URLSearchParams({
+        response_type: "code",
+        client_id: CONFIG.spotifyClientId,
+        scope: "user-top-read user-read-private",
+        code_challenge_method: "S256",
+        code_challenge: challenge,
+        redirect_uri: redirectUri()
+      });
+      window.location.href = `https://spotify.com{params.toString()}`;
+    }
+
+    async function handleSpotifyCallback() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const code = urlParams.get("code");
+      const verifier = sessionStorage.getItem("spotify_code_verifier");
+      if (!code || !verifier || !CONFIG.spotifyClientId) return null;
+
+      const tokenRes = await fetch("https://spotify.com", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          client_id: CONFIG.spotifyClientId,
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: redirectUri(),
+          code_verifier: verifier
+        })
+      });
+      const tokenData = await tokenRes.json();
+      if (!tokenData.access_token) return null;
+
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+      sessionStorage.removeItem("spotify_code_verifier");
+
+      const headers = { Authorization: `Bearer ${tokenData.access_token}` };
+      const [profileRes, topArtistsRes] = await Promise.all([
+        fetch("https://spotify.com", { headers }),
+        fetch("https://spotify.com", { headers })
+      ]);
+      const profile = await profileRes.json();
+      const topArtistsData = await topArtistsRes.json();
+      const artists = (topArtistsData.items || []).map((a) => a.name);
+
+      const genreCounts = {};
+      (topArtistsData.items || []).forEach((a) => {
+        (a.genres || []).forEach((g) => {
+          genreCounts[g] = (genreCounts[g] || 0) + 1;
+        });
+      });
+      const genres = Object.entries(genreCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([g]) => g);
+
+      const restoredState = sessionStorage.getItem("vibecheck_pending_state");
+      sessionStorage.removeItem("vibecheck_pending_state");
+
+      return {
+        displayName: profile.display_name || "",
+        artists,
+        genres,
+        restoredState: restoredState ? JSON.parse(restoredState) : null
+      };
+    }
+
+    function downloadStoryCard({ isPartner, subtitle, headline, badge, body, genres }) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
+      if (isPartner) {
+        grad.addColorStop(0, "#2b0f24");
+        grad.addColorStop(1, "#831843");
+      } else {
+        grad.addColorStop(0, "#0f172a");
+        grad.addColorStop(1, "#1e3a8a");
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      ctx.beginPath();
+      ctx.roundRect(80, 220, 920, 1480, 48);
+      ctx.fill();
+
+      ctx.fillStyle = isPartner ? "#f9a8d4" : "#93c5fd";
+      ctx.font = "700 34px system-ui, sans-serif";
+      ctx.fillText(subtitle.toUpperCase(), 140, 340);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 94px system-ui, sans-serif";
+      ctx.fillText(badge, 140, 470);
+
+      ctx.font = "700 54px system-ui, sans-serif";
+      ctx.fillText(headline, 140, 565);
+
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.font = "400 38px system-ui, sans-serif";
+      const words = body.split(" ");
+      let line = "";
+      let y = 670;
+      for (const word of words) {
+        const test = line + word + " ";
+        if (ctx.measureText(test).width > 800) {
+          ctx.fillText(line, 140, y);
+          line = word + " ";
+          y += 56;
+        } else {
+          line = test;
+        }
+      }
+      ctx.fillText(line, 140, y);
+
+      y += 120;
+      ctx.fillStyle = isPartner ? "#f9a8d4" : "#93c5fd";
+      ctx.font = "700 32px system-ui, sans-serif";
+      ctx.fillText("SOUND DNA / PLAYLIST BLEND", 140, y);
+
+      y += 65;
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "600 38px system-ui, sans-serif";
+      ctx.fillText(genres.slice(0, 4).join("  •  "), 140, y);
+
+      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      ctx.font = "600 32px system-ui, sans-serif";
+      ctx.fillText("VibeCheck — Personality & Spotify Compatibility", 140, 1610);
+
+      const link = document.createElement("a");
+      link.download = "vibecheck-story.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function TrackPreviewList({ seedQuery }) {
+      const [tracks, setTracks] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [playingUrl, setPlayingUrl] = useState(null);
+      const audioRef = useRef(null);
+
+      useEffect(() => {
+        let cancelled = false;
+        setLoading(true);
+        fetch(`https://apple.com{encodeURIComponent(seedQuery)}&media=music&entity=song&limit=3`)
+          .then((r) => r.json())
+          .then((data) => {
+            if (!cancelled) {
+              setTracks((data.results || []).filter((t) => t.previewUrl));
+              setLoading(false);
+            }
+          })
+          .catch(() => {
+            if (!cancelled) setLoading(false);
+          });
+        return () => {
+          cancelled = true;
+          audioRef.current?.pause();
+        };
+      }, [seedQuery]);
+
+      function togglePlay(url) {
+        if (playingUrl === url) {
+          audioRef.current.pause();
+          setPlayingUrl(null);
+          return;
+        }
+        audioRef.current?.pause();
+        const audio = new Audio(url);
+        audioRef.current = audio;
+        setPlayingUrl(url);
+        audio.play();
+        audio.onended = () => setPlayingUrl(null);
+      }
+
+      if (loading) return React.createElement("p", { className: "text-xs text-slate-500 mt-2" }, "Loading 30s previews...");
+      if (!tracks.length) return null;
+
+      return React.createElement(
+        "div",
+        { className: "grid gap-2.5 mt-3" },
+        tracks.map((t) => {
+          const q = encodeURIComponent(`${t.trackName} ${t.artistName}`);
+          return React.createElement(
+            "div",
+            {
+              key: t.trackId,
+              className: "flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-2.5"
+            },
+            React.createElement(
+              "div",
+              { className: "flex items-center gap-3 min-w-0" },
+              React.createElement("img", { src: t.artworkUrl100, alt: "", className: "w-11 h-11 rounded-lg object-cover shrink-0" }),
+              React.createElement(
+                "div",
+                { className: "min-w-0" },
+                React.createElement("div", { className: "font-semibold text-sm truncate" }, t.trackName),
+                React.createElement("div", { className: "text-xs text-slate-500 truncate" }, t.artistName)
+              )
+            ),
+            React.createElement(
+              "div",
+              { className: "flex items-center gap-1.5 shrink-0" },
+              React.createElement(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => togglePlay(t.previewUrl),
+                  className: "px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold cursor-pointer hover:bg-indigo-700"
+                },
+                playingUrl === t.previewUrl ? "❚❚ Pause" : "▶ Preview"
+              ),
+              React.createElement(
+                "a",
+                {
+                  href: `https://spotify.com{q}`,
+                  target: "_blank",
+                  rel: "noopener noreferrer",
+                  className: "px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-slate-50"
+                },
+                "Spotify"
+              )
+            )
+          );
+        })
+      );
+    }
+
+    function App() {
+      const [themeKey, setThemeKey] = useState("dating");
+      const [step, setStep] = useState("mode");
+      const [mode, setMode] = useState("solo");
+      const [playStyle, setPlayStyle] = useState("link");
+      const [players, setPlayers] = useState(["", ""]);
+      const [activePlayer, setActivePlayer] = useState(0);
+      const [qIdx, setQIdx] = useState(0);
+      const [scores, setScores] = useState([{}, {}]);
+      const [answers, setAnswers] = useState([[], []]);
+      const [spotifyData, setSpotifyData] = useState([null, null]);
+      const [fromInvite, setFromInvite] = useState(false);
+      const [copied, setCopied] = useState(false);
+      const [forceSolo, setForceSolo] = useState(false);
+      const [savedToDb, setSavedToDb] = useState(false);
+      const [leaderboard, setLeaderboard] = useState([]);
+      const [lbFilter, setLbFilter] = useState("all");
+
+      const theme = THEMES[themeKey];
+      const isPartner = mode === "partner";
+      const freshScores = (tKey = themeKey) =>
+        Object.fromEntries(Object.keys(THEMES[tKey].profiles).map((k) => [k, 0]));
+
+      useEffect(() => {
+        (async () => {
+          const spResult = await handleSpotifyCallback();
+          if (spResult) {
+            if (spResult.restoredState) {
+              const s = spResult.restoredState;
+              setThemeKey(s.themeKey);
+              setMode(s.mode);
+              setPlayStyle(s.playStyle);
+              setFromInvite(s.fromInvite);
+              setScores(s.scores);
+              setAnswers(s.answers);
+              setActivePlayer(s.activePlayer);
+              const updatedNames = [...s.players];
+              const targetIdx = s.fromInvite ? 1 : 0;
+              if (!updatedNames[targetIdx] && spResult.displayName) updatedNames[targetIdx] = spResult.displayName;
+              setPlayers(updatedNames);
+              const updatedSpotify = [...s.spotifyData];
+              updatedSpotify[targetIdx] = { artists: spResult.artists, genres: spResult.genres };
+              setSpotifyData(updatedSpotify);
+              setStep("setup");
+            } else {
+              setSpotifyData([{ artists: spResult.artists, genres: spResult.genres }, null]);
+              if (spResult.displayName) setPlayers([spResult.displayName, ""]);
+            }
+            return;
+          }
+
+          const hash = window.location.hash;
+          if (hash.startsWith("#invite=")) {
+            const data = decodePayload(hash.slice(8));
+            if (data?.p1Name && data?.p1Scores) {
+              const tKey = THEMES[data.themeKey] ? data.themeKey : "dating";
+              setThemeKey(tKey);
+              setMode(data.mode || "friend");
+              setPlayStyle("link");
+              setFromInvite(true);
+              setPlayers([data.p1Name, ""]);
+              setScores([data.p1Scores, freshScores(tKey)]);
+              setAnswers([data.p1Answers || [], []]);
+              setSpotifyData([data.p1Spotify || null, null]);
+              setActivePlayer(1);
+              setStep("setup");
+            }
+          }
+        })();
+      }, []);
+
+      useEffect(() => {
+        if (step !== "leaderboard" || !supabase) return;
+        let query = supabase
+          .from("vibecheck_results")
+          .select("*")
+          .order("compatibility_score", { ascending: false, nullsFirst: false })
+          .order("created_at", { ascending: false })
+          .limit(15);
+        if (lbFilter !== "all") query = query.eq("mode", lbFilter);
+        query.then(({ data }) => setLeaderboard(data || []));
+      }, [step, lbFilter]);
+
+      function selectMode(m) {
+        setMode(m);
+        setFromInvite(false);
+        setForceSolo(false);
+        setSavedToDb(false);
+        setStep("setup");
+      }
+
+      function startQuiz() {
+        const entered = players[0].trim() || "Player 1";
+        const enteredP2 = players[1].trim() || (mode === "partner" ? "Partner" : "Friend");
+        if (fromInvite) {
+          setPlayers([players[0], entered]);
+          setActivePlayer(1);
+          setQIdx(0);
+          setSavedToDb(false);
+          setStep("quiz");
+          return;
+        }
+        setPlayers([entered, enteredP2]);
+        setScores([freshScores(), freshScores()]);
+        setAnswers([[], []]);
+        setActivePlayer(0);
+        setQIdx(0);
+        setSavedToDb(false);
+        setStep("quiz");
+      }
+
+      async function finalizeAndPersist(finalScores, finalAnswers) {
+        setStep("result");
+        if (!supabase || savedToDb) return;
+        const k1 = topKey(finalScores[0]);
+        const p1 = theme.profiles[k1];
+        if (mode === "solo") {
+          const genres = spotifyData[0]?.genres?.length ? spotifyData[0].genres : p1.genres;
+          await supabase.from("vibecheck_results").insert([{
+            mode: "solo",
+            theme: theme.label,
+            player1_name: players[0] || "Player 1",
+            player1_archetype: p1.title,
+            shared_genres: genres.slice(0, 4),
+            spotify_connected: Boolean(spotifyData[0])
+          }]);
+          setSavedToDb(true);
+          return;
+        }
+        const k2 = topKey(finalScores[1]);
+        const p2 = theme.profiles[k2];
+        const pct = computeCompatibility(finalScores[0], finalScores[1], finalAnswers[0], finalAnswers[1], spotifyData[0], spotifyData[1]);
+        const g1 = spotifyData[0]?.genres?.length ? spotifyData[0].genres : p1.genres;
+        const g2 = spotifyData[1]?.genres?.length ? spotifyData[1].genres : p2.genres;
+        await supabase.from("vibecheck_results").insert([{
+          mode,
+          theme: theme.label,
+          player1_name: players[0] || "Player 1",
+          player2_name: players[1] || "Player 2",
+          player1_archetype: p1.title,
+          player2_archetype: p2.title,
+          compatibility_score: pct,
+          shared_genres: Array.from(new Set([...g1.slice(0, 2), ...g2.slice(0, 2)])),
+          spotify_connected: Boolean(spotifyData[0] || spotifyData[1])
+        }]);
+        setSavedToDb(true);
+      }
+
+      function handleAnswer(weights, optIdx) {
+        const nextScores = scores.map((s, idx) => {
+          if (idx !== activePlayer) return s;
+          const updated = { ...s };
+          Object.entries(weights).forEach(([k, pts]) => {
+            updated[k] = (updated[k] || 0) + pts;
+          });
+          return updated;
+        });
+        const nextAnswers = answers.map((a, idx) => (idx === activePlayer ? [...a, optIdx] : a));
+        setScores(nextScores);
+        setAnswers(nextAnswers);
+
+        if (qIdx + 1 < theme.questions.length) return setQIdx(qIdx + 1);
+        if (mode !== "solo" && activePlayer === 0) {
+          if (playStyle === "device") {
+            setActivePlayer(1);
+            setQIdx(0);
+            return setStep("handoff");
+          }
+          setCopied(false);
+          return setStep("invite");
+        }
+        finalizeAndPersist(nextScores, nextAnswers);
+      }
+
+      function resetAll() {
+        window.history.replaceState(null, "", window.location.pathname);
+        setFromInvite(false);
+        setForceSolo(false);
+        setSavedToDb(false);
+        setPlayers(["", ""]);
+        setStep("mode");
+      }
+
+      const shell = (children) =>
+        React.createElement(
+          "main",
+          { className: "min-h-screen flex items-center justify-center p-5" },
+          React.createElement("div", { className: "w-full max-w-2xl bg-white border border-slate-200 rounded-3xl p-7 shadow-sm" }, children)
+        );
+
+      if (step === "leaderboard") {
+        return shell([
+          React.createElement("div", { key: "h", className: "flex items-center justify-between gap-4 mb-4" }, [
+            React.createElement("div", { key: "l" }, [
+              React.createElement("div", { key: "k", className: "text-xs font-bold uppercase tracking-wider text-indigo-600" }, "Community"),
+              React.createElement("h2", { key: "t", className: "text-2xl font-bold" }, "Compatibility Leaderboard")
+            ]),
+            React.createElement("button", { key: "b", onClick: () => setStep("mode"), className: "px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold hover:bg-slate-50 cursor-pointer" }, "Back")
+          ]),
+          React.createElement(
+            "div",
+            { key: "f", className: "flex gap-2 flex-wrap mb-5" },
+            [["all", "All Matches"], ["partner", "Couples"], ["friend", "Friends"], ["solo", "Solo"]].map(([val, label]) =>
+              React.createElement(
+                "button",
+                {
+                  key: val,
+                  onClick: () => setLbFilter(val),
+                  className: `px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${lbFilter === val ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"}`
+                },
+                label
+              )
+            )
+          ),
+          !supabase
+            ? React.createElement("div", { key: "n", className: "p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900" }, "Set supabaseUrl and supabaseAnonKey in CONFIG to enable live saved results.")
+            : React.createElement(
+                "div",
+                { key: "list", className: "grid gap-3" },
+                leaderboard.length
+                  ? leaderboard.map((row, idx) =>
+                      React.createElement("div", { key: row.id, className: "flex items-center justify-between gap-4 p-4 rounded-2xl border border-slate-200 bg-slate-50" }, [
+                        React.createElement("div", { key: "info" }, [
+                          React.createElement("div", { key: "m", className: "text-xs font-bold uppercase text-slate-400" }, `#${idx + 1} • ${row.mode} • ${row.theme}`),
+                          React.createElement("div", { key: "n", className: "font-bold text-base" }, row.player2_name ? `${row.player1_name} & ${row.player2_name}` : row.player1_name),
+                          React.createElement("div", { key: "a", className: "text-xs text-slate-600" }, row.player2_archetype ? `${row.player1_archetype} + ${row.player2_archetype}` : row.player1_archetype)
+                        ]),
+                        row.compatibility_score &&
+                          React.createElement("div", { key: "s", className: `text-xl font-extrabold ${row.mode === "partner" ? "text-pink-600" : "text-indigo-600"}` }, `${row.compatibility_score}%`)
+                      ])
+                    )
+                  : React.createElement("p", { key: "empty", className: "text-sm text-slate-500" }, "No saved entries yet.")
+              )
+        ]);
+      }
+
+      if (step === "mode") {
+        return shell([
+          React.createElement("div", { key: "top", className: "flex items-center justify-between gap-2 mb-2" }, [
+            React.createElement("span", { key: "b", className: "text-xs font-bold uppercase tracking-wider text-indigo-600" }, "VibeCheck"),
+            React.createElement("button", { key: "lb", onClick: () => setStep("leaderboard"), className: "text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer" }, "Leaderboard")
+          ]),
+          React.createElement("h1", { key: "h", className: "text-2xl sm:text-3xl font-extrabold mb-2" }, "Personality, Spotify DNA & Compatibility"),
+          React.createElement("p", { key: "p", className: "text-slate-600 text-sm mb-5" }, theme.subtitle),
+          React.createElement("div", { key: "tl", className: "text-xs font-bold uppercase tracking-wider text-slate-400 mb-2" }, "Quiz Theme"),
+          React.createElement(
+            "div",
+            { key: "ts", className: "flex gap-2 flex-wrap mb-6" },
+            Object.entries(THEMES).map(([k, t]) =>
+              React.createElement(
+                "button",
+                {
+                  key: k,
+                  onClick: () => setThemeKey(k),
+                  className: `px-4 py-2 rounded-full text-xs font-semibold border cursor-pointer ${themeKey === k ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200"}`
+                },
+                t.label
+              )
+            )
+          ),
+          React.createElement("div", { key: "modes", className: "grid gap-3" }, [
+            ["solo", "Solo Mode", "Get your archetype, optional Spotify DNA, playable previews, and Story PNG."],
+            ["friend", "Friend Compatibility", "Compare friendship chemistry via invite link or same phone."],
+            ["partner", "Partner Compatibility (BF / GF)", "Test romantic alignment and couple soundtrack—together or apart."]
+          ].map(([m, title, desc]) =>
+            React.createElement("button", { key: m, onClick: () => selectMode(m), className: "text-left p-4 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/40 transition cursor-pointer" }, [
+              React.createElement("div", { key: "t", className: "font-bold text-base" }, title),
+              React.createElement("div", { key: "d", className: "text-sm text-slate-500" }, desc)
+            ])
+          ))
+        ]);
+      }
+
+      if (step === "setup") {
+        const sameDevice = mode !== "solo" && playStyle === "device" && !fromInvite;
+        const activeSpotify = fromInvite ? spotifyData[1] : spotifyData[0];
+        return shell([
+          React.createElement("div", { key: "k", className: `text-xs font-bold uppercase tracking-wider mb-1 ${isPartner ? "text-pink-600" : "text-indigo-600"}` }, fromInvite ? "You've Been Invited" : theme.label),
+          React.createElement("h2", { key: "h", className: "text-2xl font-bold mb-2" }, fromInvite ? `${players[0]} Challenged You!` : mode === "solo" ? "Your Setup" : isPartner ? "Partner Setup" : "Friend Setup"),
+          React.createElement("div", { key: "sp", className: "p-4 rounded-2xl bg-emerald-50 border border-emerald-200 mb-5 flex items-center justify-between gap-3 flex-wrap" }, [
+            React.createElement("div", { key: "txt" }, [
+              React.createElement("div", { key: "t", className: "font-bold text-sm text-emerald-950" }, activeSpotify ? "Spotify Connected!" : "Optional Spotify DNA"),
+              React.createElement("div", { key: "d", className: "text-xs text-emerald-800" }, activeSpotify ? `Top Artists: ${activeSpotify.artists.slice(0, 3).join(", ")}` : CONFIG.spotifyClientId ? "Pulls real top artists & genres." : "Set spotifyClientId in CONFIG to enable.")
+            ]),
+            CONFIG.spotifyClientId && !activeSpotify && React.createElement("button", {
+              type: "button",
+              onClick: () => startSpotifyLogin({ themeKey, mode, playStyle, fromInvite, players, scores, answers, activePlayer, spotifyData }),
+              className: "px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+            }, "Connect Spotify")
+          ]),
+          mode !== "solo" && !fromInvite && React.createElement("div", { key: "ps", className: "grid sm:grid-cols-2 gap-2.5 mb-4" }, [
+            React.createElement("button", { key: "l", type: "button", onClick: () => setPlayStyle("link"), className: `p-3 rounded-xl border text-left cursor-pointer ${playStyle === "link" ? "border-indigo-600 bg-indigo-50" : "border-slate-200"}` }, [
+              React.createElement("div", { key: "t", className: "font-bold text-sm" }, "Separate Phones"),
+              React.createElement("div", { key: "d", className: "text-xs text-slate-500" }, "Share an invite link")
+            ]),
+            React.createElement("button", { key: "d", type: "button", onClick: () => setPlayStyle("device"), className: `p-3 rounded-xl border text-left cursor-pointer ${playStyle === "device" ? "border-indigo-600 bg-indigo-50" : "border-slate-200"}` }, [
+              React.createElement("div", { key: "t", className: "font-bold text-sm" }, "Same Device"),
+              React.createElement("div", { key: "d", className: "text-xs text-slate-500" }, "Pass & play")
+            ])
+          ]),
+          React.createElement("div", { key: "inputs", className: "grid gap-3 mb-6" }, [
+            React.createElement("label", { key: "p1", className: "grid gap-1 text-sm font-semibold" }, [
+              React.createElement("span", { key: "l" }, "Your Name"),
+              React.createElement("input", {
+                type: "text",
+                placeholder: "e.g. Alex",
+                maxLength: 24,
+                value: fromInvite ? players[1] : players[0],
+                onChange: (e) => setPlayers(fromInvite ? [players[0], e.target.value] : [e.target.value, players[1]]),
+                className: "px-3.5 py-2.5 rounded-xl border border-slate-200"
+              })
+            ]),
+            sameDevice && React.createElement("label", { key: "p2", className: "grid gap-1 text-sm font-semibold" }, [
+              React.createElement("span", { key: "l" }, isPartner ? "Partner's Name" : "Friend's Name"),
+              React.createElement("input", {
+                type: "text",
+                placeholder: "e.g. Sam",
+                maxLength: 24,
+                value: players[1],
+                onChange: (e) => setPlayers([players[0], e.target.value]),
+                className: "px-3.5 py-2.5 rounded-xl border border-slate-200"
+              })
+            ])
+          ]),
+          React.createElement("div", { key: "btns", className: "flex gap-2.5" }, [
+            React.createElement("button", { key: "go", onClick: startQuiz, className: `px-5 py-2.5 rounded-xl text-white font-semibold cursor-pointer ${isPartner ? "bg-pink-600" : "bg-indigo-600"}` }, "Start Quiz"),
+            React.createElement("button", { key: "back", onClick: resetAll, className: "px-5 py-2.5 rounded-xl border border-slate-200 font-semibold cursor-pointer" }, "Back")
+          ])
+        ]);
+      }
+
+      if (step === "quiz") {
+        const q = theme.questions[qIdx];
+        const progress = ((qIdx + 1) / theme.questions.length) * 100;
+        return shell([
+          React.createElement("div", { key: "m", className: `text-xs font-bold uppercase tracking-wider mb-2 ${isPartner ? "text-pink-600" : "text-indigo-600"}` }, `${players[activePlayer]} • Question ${qIdx + 1} of ${theme.questions.length}`),
+          React.createElement("div", { key: "bar", className: "w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-6" }, React.createElement("div", { className: `h-full ${isPartner ? "bg-pink-600" : "bg-indigo-600"}`, style: { width: `${progress}%` } })),
+          React.createElement("h2", { key: "q", className: "text-xl font-bold mb-5" }, q.text),
+          React.createElement("div", { key: "opts", className: "grid gap-3" }, q.options.map((opt, i) =>
+            React.createElement("button", { key: i, onClick: () => handleAnswer(opt.weights, i), className: "text-left p-4 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/40 transition cursor-pointer font-medium" }, opt.label)
+          ))
+        ]);
+      }
+
+      if (step === "handoff") {
+        return shell([
+          React.createElement("div", { key: "k", className: "text-xs font-bold uppercase tracking-wider text-indigo-600 mb-2" }, "Pass the Device"),
+          React.createElement("h2", { key: "h", className: "text-2xl font-bold mb-2" }, `Hand the Screen to ${players[1]}`),
+          React.createElement("button", { key: "b", onClick: () => setStep("quiz"), className: `mt-4 px-5 py-2.5 rounded-xl text-white font-semibold cursor-pointer ${isPartner ? "bg-pink-600" : "bg-indigo-600"}` }, "I'm Ready")
+        ]);
+      }
+
+      if (step === "invite") {
+        const inviteUrl = `${window.location.href.split("#")[0]}#invite=${encodePayload({ themeKey, mode, p1Name: players[0], p1Scores: scores[0], p1Answers: answers[0], p1Spotify: spotifyData[0] })}`;
+        return shell([
+          React.createElement("div", { key: "k", className: "text-xs font-bold uppercase tracking-wider text-indigo-600 mb-2" }, "Invite Link Ready"),
+          React.createElement("h2", { key: "h", className: "text-2xl font-bold mb-3" }, `Send This Link to Your ${isPartner ? "Partner" : "Friend"}`),
+          React.createElement("div", { key: "row", className: "flex gap-2 mb-3" }, [
+            React.createElement("input", { key: "i", readOnly: true, value: inviteUrl, onFocus: (e) => e.target.select(), className: "flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50" }),
+            React.createElement("button", { key: "c", onClick: () => { navigator.clipboard?.writeText(inviteUrl); setCopied(true); }, className: `px-4 py-2.5 rounded-xl text-white font-semibold text-sm cursor-pointer ${isPartner ? "bg-pink-600" : "bg-indigo-600"}` }, "Copy")
+          ]),
+          copied && React.createElement("div", { key: "ok", className: "text-xs font-bold text-emerald-600 mb-3" }, "Copied!"),
+          React.createElement("div", { key: "acts", className: "flex gap-2.5 mt-3" }, [
+            React.createElement("button", { key: "solo", onClick: () => { setForceSolo(true); setStep("result"); }, className: "px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer" }, "View My Solo Result"),
+            React.createElement("button", { key: "home", onClick: resetAll, className: "px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer" }, "Home")
+          ])
+        ]);
+      }
+
+      if (mode === "solo" || forceSolo) {
+        const p = theme.profiles[topKey(scores[0])];
+        const sp = spotifyData[0];
+        const genres = sp?.genres?.length ? sp.genres : p.genres;
+        const seed = sp?.artists?.length ? sp.artists.slice(0, 3).join(" ") : p.searchSeed;
+        return shell([
+          React.createElement("div", { key: "k", className: "text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1" }, `${players[0]} • ${theme.label}`),
+          React.createElement("h2", { key: "h", className: "text-2xl font-extrabold mb-2" }, p.title),
+          React.createElement("p", { key: "d", className: "text-sm text-slate-600 mb-5" }, p.desc),
+          React.createElement("div", { key: "m", className: "p-5 rounded-2xl bg-indigo-50/70 border border-indigo-100 mb-5" }, [
+            React.createElement("h3", { key: "t", className: "font-bold text-base mb-2" }, sp ? "Your Spotify DNA" : `Music Taste: ${p.musicTitle}`),
+            React.createElement("div", { key: "g", className: "flex flex-wrap gap-1.5 mb-2" }, genres.map((g) => React.createElement("span", { key: g, className: "px-3 py-1 rounded-full bg-white border border-indigo-100 text-xs font-semibold" }, g))),
+            React.createElement(TrackPreviewList, { key: "p", seedQuery: seed })
+          ]),
+          React.createElement("div", { key: "btns", className: "flex gap-2.5 flex-wrap" }, [
+            React.createElement("button", { key: "dl", onClick: () => downloadStoryCard({ isPartner: false, subtitle: `${players[0]} • ${theme.label}`, badge: p.title, headline: p.musicTitle, body: p.desc, genres }), className: "px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm cursor-pointer" }, "Download Story Card (PNG)"),
+            React.createElement("button", { key: "lb", onClick: () => setStep("leaderboard"), className: "px-4 py-2.5 rounded-xl border border-slate-200 font-semibold text-sm cursor-pointer" }, "Leaderboard"),
+            React.createElement("button", { key: "re", onClick: resetAll, className: "px-4 py-2.5 rounded-xl border border-slate-200 font-semibold text-sm cursor-pointer" }, "Play Again")
+          ])
+        ]);
+      }
+
+      const p1 = theme.profiles[topKey(scores[0])];
+      const p2 = theme.profiles[topKey(scores[1])];
+      const pct = computeCompatibility(scores[0], scores[1], answers[0], answers[1], spotifyData[0], spotifyData[1]);
+      const tier = pct >= 84 ? "high" : pct >= 70 ? "mid" : "low";
+      const note = COMPATIBILITY_NOTES[mode][tier];
+      const g1 = spotifyData[0]?.genres?.length ? spotifyData[0].genres : p1.genres;
+      const g2 = spotifyData[1]?.genres?.length ? spotifyData[1].genres : p2.genres;
+      const sharedGenres = Array.from(new Set([...g1.slice(0, 2), ...g2.slice(0, 2)]));
+      const blendSeed = `${spotifyData[0]?.artists?.[0] || p1.searchSeed.split(" ")[0]} ${spotifyData[1]?.artists?.[0] || p2.searchSeed.split(" ")[0]}`;
+
+      return shell([
+        React.createElement("div", { key: "k", className: `text-xs font-bold uppercase tracking-wider mb-2 ${isPartner ? "text-pink-600" : "text-indigo-600"}` }, `${isPartner ? "Partner Compatibility" : "Friend Compatibility"} • ${theme.label}`),
+        React.createElement("div", { key: "hero", className: `p-5 rounded-2xl border mb-4 ${isPartner ? "bg-pink-50 border-pink-200" : "bg-slate-50 border-slate-200"}` }, [
+          React.createElement("div", { key: "pct", className: `text-3xl font-extrabold mb-1 ${isPartner ? "text-pink-600" : "text-indigo-600"}` }, `${pct}% Match`),
+          React.createElement("h2", { key: "n", className: "text-xl font-bold mb-1" }, `${players[0]} & ${players[1]}`),
+          React.createElement("p", { key: "note", className: "text-sm text-slate-600" }, note)
+        ]),
+        React.createElement("div", { key: "pair", className: "grid sm:grid-cols-2 gap-3 mb-4" }, [p1, p2].map((p, i) =>
+          React.createElement("div", { key: i, className: "p-4 rounded-2xl border border-slate-200 bg-slate-50/60" }, [
+            React.createElement("h3", { key: "t", className: "font-bold text-sm" }, `${players[i]}: ${p.title}`),
+            React.createElement("p", { key: "d", className: "text-xs text-slate-600 mt-1" }, p.desc)
+          ])
+        )),
+        React.createElement("div", { key: "blend", className: "p-5 rounded-2xl bg-indigo-50/70 border border-indigo-100 mb-5" }, [
+          React.createElement("h3", { key: "t", className: "font-bold text-base mb-2" }, "Shared Playlist Blend"),
+          React.createElement("div", { key: "g", className: "flex flex-wrap gap-1.5 mb-2" }, sharedGenres.map((g) => React.createElement("span", { key: g, className: "px-3 py-1 rounded-full bg-white border border-indigo-100 text-xs font-semibold" }, g))),
+          React.createElement(TrackPreviewList, { key: "p", seedQuery: blendSeed })
+        ]),
+        React.createElement("div", { key: "btns", className: "flex gap-2.5 flex-wrap" }, [
+          React.createElement("button", { key: "dl", onClick: () => downloadStoryCard({ isPartner, subtitle: isPartner ? "Partner Compatibility" : "Friend Compatibility", badge: `${pct}% Match`, headline: `${players[0]} & ${players[1]}`, body: `${p1.title} + ${p2.title}. ${note}`, genres: sharedGenres }), className: `px-5 py-2.5 rounded-xl text-white font-semibold text-sm cursor-pointer ${isPartner ? "bg-pink-600" : "bg-indigo-600"}` }, "Download Story Card (PNG)"),
+          React.createElement("button", { key: "lb", onClick: () => setStep("leaderboard"), className: "px-4 py-2.5 rounded-xl border border-slate-200 font-semibold text-sm cursor-pointer" }, "Leaderboard"),
+          React.createElement("button", { key: "re", onClick: resetAll, className: "px-4 py-2.5 rounded-xl border border-slate-200 font-semibold text-sm cursor-pointer" }, "Play Again")
+        ])
+      ]);
+    }
+
+    createRoot(document.getElementById("root")).render(React.createElement(App));
+  </script>
+</body>
+</html>
+
